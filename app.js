@@ -111,43 +111,60 @@
     return html.replace(/@@(\d+)@@/g, function (hele, nummer) { return formler[nummer]; });
   }
 
-    function opdater() {
-    if (!vindue || vindue.closed) return;
+    function felt(tekst, navn) {
+  const fundet = tekst.match(new RegExp("\\\\" + navn + "\\{([^}]*)\\}"));
+  return fundet ? fundet[1].trim() : null;
+}
 
-    const fundet = kilde.value.match(/\\title\{([^}]*)\}/);
-    let titelTekst = "";
-    if (fundet && kilde.value.includes("\\maketitle")) {
-      titelTekst = fundet[1].trim();
-    }
+function sikker(tekst) {
+  return tekst.replace(/&/g, "&amp;").replace(/</g, "&lt;");
+}
 
-    const overskrift = vindue.document.getElementById("titel");
-    overskrift.textContent = titelTekst;
-    overskrift.hidden = titelTekst === "";
-    vindue.document.title = titelTekst || "Resultat";
+function lavTitelblok(tekst) {
+  tekst = tekst.replace(/(^|[^\\])%.*$/gm, "$1");
+  if (!tekst.includes("\\maketitle")) return { titel: "", html: "" };
 
-    vindue.document.getElementById("resultat").innerHTML = oversaet(kilde.value);
-  }
+  const titel = felt(tekst, "title") || "";
+  const forfatter = felt(tekst, "author") || "";
+  let dato = felt(tekst, "date");
+  if (dato === null) dato = "\\today";
 
-  knap.addEventListener("click", function () {
-    vindue = window.open("", "resultat", "width=700,height=800");
-    if (!vindue) return;
-    vindue.document.open();
-    vindue.document.write('<!DOCTYPE html><html lang="da"><head><meta charset="UTF-8"><title>Resultat</title></head><body><h1 id="titel" hidden></h1><div id="resultat"></div></body></html>');
-    vindue.document.close();
-    opdater();
-  });
+  const idag = new Date().toLocaleDateString("da-DK", { day: "numeric", month: "long", year: "numeric" });
+  dato = dato.replace(/\\today/g, idag);
 
-  document.getElementById("gem").addEventListener("click", function () {
-  const fundet = kilde.value.match(/\\title\{([^}]*)\}/);
-  let titel = "";
-  if (fundet && kilde.value.includes("\\maketitle")) {
-    titel = fundet[1].trim().replace(/&/g, "&amp;").replace(/</g, "&lt;");
-  }
+  let html = "";
+  if (titel) html += "<h1>" + sikker(titel) + "</h1>";
+  if (forfatter) html += "<p>" + sikker(forfatter) + "</p>";
+  if (dato) html += "<p>" + sikker(dato) + "</p>";
+  return { titel: titel, html: html };
+}
 
+function opdater() {
+  if (!vindue || vindue.closed) return;
+  const blok = lavTitelblok(kilde.value);
+  vindue.document.title = blok.titel || "Resultat";
+  vindue.document.getElementById("resultat").innerHTML = blok.html + oversaet(kilde.value);
+}
+
+knap.addEventListener("click", function () {
+  vindue = window.open("", "resultat", "width=700,height=800");
+  if (!vindue) return;
+  vindue.document.open();
+  vindue.document.write('<!DOCTYPE html><html lang="da"><head><meta charset="UTF-8"><title>Resultat</title></head><body><div id="resultat"></div></body></html>');
+  vindue.document.close();
+  opdater();
+});
+
+kilde.addEventListener("input", function () {
+  clearTimeout(ur);
+  ur = setTimeout(opdater, 1000);
+});
+
+document.getElementById("gem").addEventListener("click", function () {
+  const blok = lavTitelblok(kilde.value);
   const side = '<!DOCTYPE html><html lang="da"><head><meta charset="UTF-8"><title>'
-    + (titel || "Resultat") + '</title></head><body>'
-    + (titel ? "<h1>" + titel + "</h1>" : "")
-    + oversaet(kilde.value)
+    + sikker(blok.titel || "Resultat") + '</title></head><body>'
+    + blok.html + oversaet(kilde.value)
     + "</body></html>";
 
   const link = document.createElement("a");
@@ -155,8 +172,3 @@
   link.download = "resultat.html";
   link.click();
 });
-
-  kilde.addEventListener("input", function () {
-    clearTimeout(ur);
-    ur = setTimeout(opdater, 1000);
-  });
