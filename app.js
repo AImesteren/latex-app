@@ -10,7 +10,11 @@
     for (const fil of filvaelger.files) {
       const navn = fil.name.normalize();
       if (fil.type.startsWith("image/")) {
-        filer[navn] = URL.createObjectURL(fil);
+        filer[navn] = await new Promise(function (klar) {
+          const laeser = new FileReader();
+          laeser.onload = function () { klar(laeser.result); };
+          laeser.readAsDataURL(fil);
+        });
       } else {
         filer[navn] = await fil.text();
       }
@@ -132,6 +136,25 @@
     vindue.document.close();
     opdater();
   });
+
+  document.getElementById("gem").addEventListener("click", function () {
+  const fundet = kilde.value.match(/\\title\{([^}]*)\}/);
+  let titel = "";
+  if (fundet && kilde.value.includes("\\maketitle")) {
+    titel = fundet[1].trim().replace(/&/g, "&amp;").replace(/</g, "&lt;");
+  }
+
+  const side = '<!DOCTYPE html><html lang="da"><head><meta charset="UTF-8"><title>'
+    + (titel || "Resultat") + '</title></head><body>'
+    + (titel ? "<h1>" + titel + "</h1>" : "")
+    + oversaet(kilde.value)
+    + "</body></html>";
+
+  const link = document.createElement("a");
+  link.href = URL.createObjectURL(new Blob([side], { type: "text/html" }));
+  link.download = "resultat.html";
+  link.click();
+});
 
   kilde.addEventListener("input", function () {
     clearTimeout(ur);
