@@ -7,14 +7,15 @@
 </head>
 <body>
   <h1>LaTeX til læsbar tekst</h1>
-
+  <label for="texfil">Åbn en .tex-fil:</label>
+  <input type="file" id="texfil" accept=".tex">
   <label for="kilde">Skriv din LaTeX-tekst her:</label>
   <textarea id="kilde" rows="15" cols="80"></textarea>
 
   <label for="filvaelger">Vælg billeder og ekstra filer:</label>
   <input type="file" id="filvaelger" multiple>
   <p id="status" role="status"></p>
-  
+
   <button id="gem">Gem resultat som fil</button>
   <button id="knap">Åbn resultatvindue</button>
 

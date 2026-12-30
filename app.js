@@ -244,3 +244,17 @@ try {
 } catch (fejl) {
   document.getElementById("status").textContent = "Kladden kunne ikke hentes.";
 }
+
+// Åbn en .tex-fil i skrivefeltet
+document.getElementById("texfil").addEventListener("change", async function () {
+  const fil = this.files[0];
+  if (!fil) return;
+
+  if (kilde.value.trim() === "" || confirm("Vil du erstatte teksten i skrivefeltet?")) {
+    kilde.value = await fil.text();
+    kilde.dispatchEvent(new Event("input"));
+    document.getElementById("status").textContent = "Åbnede " + fil.name;
+  }
+
+  this.value = "";
+});
