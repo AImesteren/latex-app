@@ -1,52 +1,52 @@
 
-  const kilde = document.getElementById("kilde");
-  const knap = document.getElementById("knap");
-  let vindue = null;
-  let ur = null;
-  const filer = {};
-  const filvaelger = document.getElementById("filvaelger");
+const kilde = document.getElementById("kilde");
+const knap = document.getElementById("knap");
+let vindue = null;
+let ur = null;
+const filer = {};
+const filvaelger = document.getElementById("filvaelger");
 
-  filvaelger.addEventListener("change", async function () {
-    for (const fil of filvaelger.files) {
-      const navn = fil.name.normalize();
-      if (fil.type.startsWith("image/")) {
-        filer[navn] = await new Promise(function (klar) {
-          const laeser = new FileReader();
-          laeser.onload = function () { klar(laeser.result); };
-          laeser.readAsDataURL(fil);
-        });
-      } else {
-        filer[navn] = await fil.text();
-      }
-    }
-    document.getElementById("status").textContent = "Indlæst: " + Object.keys(filer).join(", ");
-    opdater();
-  });
-
-  function lavTabel(indhold) {
-    const raekker = indhold.replace(/\\hline/g, "")
-      .split("\\\\")
-      .map(function (raekke) { return raekke.trim(); })
-      .filter(function (raekke) { return raekke !== ""; });
-
-    let html = '<table border="1">';
-    raekker.forEach(function (raekke, r) {
-      html += "<tr>";
-      raekke.split("&amp;").forEach(function (celle, k) {
-        if (r === 0) {
-          html += '<th scope="col">' + celle.trim() + "</th>";
-        } else if (k === 0) {
-          html += '<th scope="row">' + celle.trim() + "</th>";
-        } else {
-          html += "<td>" + celle.trim() + "</td>";
-        }
+filvaelger.addEventListener("change", async function () {
+  for (const fil of filvaelger.files) {
+    const navn = fil.name.normalize();
+    if (fil.type.startsWith("image/")) {
+      filer[navn] = await new Promise(function (klar) {
+        const laeser = new FileReader();
+        laeser.onload = function () { klar(laeser.result); };
+        laeser.readAsDataURL(fil);
       });
-      html += "</tr>";
-    });
-    return html + "</table>";
+    } else {
+      filer[navn] = await fil.text();
+    }
   }
+  document.getElementById("status").textContent = "Indlæst: " + Object.keys(filer).join(", ");
+  opdater();
+});
 
-  function oversaetMiljoer(tekst) {
+function lavTabel(indhold) {
+  const raekker = indhold.replace(/\\hline/g, "")
+    .split("\\\\")
+    .map(function (raekke) { return raekke.trim(); })
+    .filter(function (raekke) { return raekke !== ""; });
+
+  let html = '<table border="1">';
+  raekker.forEach(function (raekke, r) {
+    html += "<tr>";
+    raekke.split("&amp;").forEach(function (celle, k) {
+      if (r === 0) {
+        html += '<th scope="col">' + celle.trim() + "</th>";
+      } else if (k === 0) {
+        html += '<th scope="row">' + celle.trim() + "</th>";
+      } else {
+        html += "<td>" + celle.trim() + "</td>";
+      }
+    });
+    html += "</tr>";
+  });
+  return html + "</table>";
+}
+
+function oversaetMiljoer(tekst) {
   // Lister, de inderste først
   const liste = /\\begin\{(itemize|enumerate|description)\}(\[[^\]]*\])?((?:(?!\\begin\{(?:itemize|enumerate|description)\})[\s\S])*?)\\end\{\1\}/;
   while (liste.test(tekst)) {
@@ -72,87 +72,87 @@
   return tekst;
 }
 
-    function oversaet(tekst) {
-          const ordret = [];
-    tekst = tekst.replace(/\\begin\{verbatim\}([\s\S]*?)\\end\{verbatim\}/g, function (hele, indhold) {
-      ordret.push("<pre>" + sikker(indhold) + "</pre>");
-      return "\n\n¤¤" + (ordret.length - 1) + "¤¤\n\n";
-    });
-    // Fjern kommentarer
-    tekst = tekst.replace(/\\input\{([^}]*)\}/g, function (hele, filnavn) {
-      const navn = filnavn.normalize();
-      return filer[navn] || filer[navn + ".tex"] || "[Mangler filen " + navn + "]";
-    });
-    tekst = tekst.replace(/(^|[^\\])%.*$/gm, "$1");
+function oversaet(tekst) {
+  const ordret = [];
+  tekst = tekst.replace(/\\begin\{verbatim\}([\s\S]*?)\\end\{verbatim\}/g, function (hele, indhold) {
+    ordret.push("<pre>" + sikker(indhold) + "</pre>");
+    return "\n\n¤¤" + (ordret.length - 1) + "¤¤\n\n";
+  });
+  // Fjern kommentarer
+  tekst = tekst.replace(/\\input\{([^}]*)\}/g, function (hele, filnavn) {
+    const navn = filnavn.normalize();
+    return filer[navn] || filer[navn + ".tex"] || "[Mangler filen " + navn + "]";
+  });
+  tekst = tekst.replace(/(^|[^\\])%.*$/gm, "$1");
 
-    // Brug kun indholdet mellem begin og end document
-    const start = tekst.indexOf("\\begin{document}");
-    if (start !== -1) tekst = tekst.slice(start + "\\begin{document}".length);
-    const slut = tekst.indexOf("\\end{document}");
-    if (slut !== -1) tekst = tekst.slice(0, slut);
+  // Brug kun indholdet mellem begin og end document
+  const start = tekst.indexOf("\\begin{document}");
+  if (start !== -1) tekst = tekst.slice(start + "\\begin{document}".length);
+  const slut = tekst.indexOf("\\end{document}");
+  if (slut !== -1) tekst = tekst.slice(0, slut);
 
-        tekst = tekst.replace(/\\begin\{(align|gather|multline|equation)\*?\}([\s\S]*?)\\end\{\1\*?\}/g, function (hele, miljoe, indhold) {
-      if (miljoe === "align") indhold = "\\begin{aligned}" + indhold + "\\end{aligned}";
-      if (miljoe === "gather" || miljoe === "multline") indhold = "\\begin{gathered}" + indhold + "\\end{gathered}";
-      return "$$" + indhold + "$$";
-    });
+  tekst = tekst.replace(/\\begin\{(align|gather|multline|equation)\*?\}([\s\S]*?)\\end\{\1\*?\}/g, function (hele, miljoe, indhold) {
+    if (miljoe === "align") indhold = "\\begin{aligned}" + indhold + "\\end{aligned}";
+    if (miljoe === "gather" || miljoe === "multline") indhold = "\\begin{gathered}" + indhold + "\\end{gathered}";
+    return "$$" + indhold + "$$";
+  });
 
-    // Tag formlerne ud, oversæt dem, og sæt et mærke i stedet
-    const formler = [];
-    tekst = tekst.replace(/\$\$([\s\S]+?)\$\$|\\\[([\s\S]+?)\\\]|(?<!\\)\$([^$]+?)\$/g, function (hele, a, b, c) {
-      const blok = c === undefined;
-      let latex = a || b || c;
-      latex = latex.replace(/(\d),(\d)/g, "$1{,}$2"); // dansk decimalkomma
-      formler.push(temml.renderToString(latex, { displayMode: blok, throwOnError: false }));
-      const maerke = "@@" + (formler.length - 1) + "@@";
-      return blok ? "\n\n" + maerke + "\n\n" : maerke;
-    });
+  // Tag formlerne ud, oversæt dem, og sæt et mærke i stedet
+  const formler = [];
+  tekst = tekst.replace(/\$\$([\s\S]+?)\$\$|\\\[([\s\S]+?)\\\]|(?<!\\)\$([^$]+?)\$/g, function (hele, a, b, c) {
+    const blok = c === undefined;
+    let latex = a || b || c;
+    latex = latex.replace(/(\d),(\d)/g, "$1{,}$2"); // dansk decimalkomma
+    formler.push(temml.renderToString(latex, { displayMode: blok, throwOnError: false }));
+    const maerke = "@@" + (formler.length - 1) + "@@";
+    return blok ? "\n\n" + maerke + "\n\n" : maerke;
+  });
 
-    // Gør tegnene sikre at vise på en webside
-    tekst = tekst.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+  // Gør tegnene sikre at vise på en webside
+  tekst = tekst.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
 
-    // Fjern kommandoer, der ikke skal vises
-    tekst = tekst.replace(/\\(title|author|date)\{[^}]*\}/g, "");
-    tekst = tekst.replace(/\\(maketitle|noindent|bigskip)/g, "");
+  // Fjern kommandoer, der ikke skal vises
+  tekst = tekst.replace(/\\(title|author|date)\{[^}]*\}/g, "");
+  tekst = tekst.replace(/\\(maketitle|noindent|bigskip)/g, "");
 
-    // Oversæt overskrifter, fed skrift og skillelinjer
-    tekst = tekst.replace(/\\section\*?\{([^}]*)\}/g, "\n\n<h2>$1</h2>\n\n");
-    tekst = tekst.replace(/\\subsection\*?\{([^}]*)\}/g, "\n\n<h3>$1</h3>\n\n");
-    tekst = tekst.replace(/\\textbf\{([^}]*)\}/g, "<strong>$1</strong>");
-    tekst = tekst.replace(/\\rule\{[^}]*\}\{[^}]*\}/g, "\n\n<hr>\n\n");
-    tekst = tekst.replace(/\\(begin|end)\{table\}(\[[^\]]*\])?/g, "");
-    tekst = tekst.replace(/\\centering/g, "");
-    tekst = tekst.replace(/\\begin\{tabular\}\{[^}]*\}([\s\S]*?)\\end\{tabular\}/g, function (hele, indhold) {
-      return "\n\n" + lavTabel(indhold) + "\n\n";
-    });
-    
-    // Vis billeder, hvis de findes, ellers vis en fejlmeddelelse
-    tekst = tekst.replace(/\\includegraphics(\[[^\]]*\])?\{([^}]*)\}/g, function (hele, valg, filnavn) {
-      const navn = filnavn.normalize();
-      const fundet = (valg || "").match(/alt=\{([^}]*)\}/);
-      const beskrivelse = fundet ? fundet[1].replace(/"/g, "&quot;") : "Billede uden beskrivelse: " + navn;
-      if (!filer[navn]) return "[Mangler billedet " + navn + ". " + beskrivelse + "]";
-      return '<img src="' + filer[navn] + '" alt="' + beskrivelse + '" style="max-width: 100%">';
-    });
+  // Oversæt overskrifter, fed skrift og skillelinjer
+  tekst = tekst.replace(/\\section\*?\{([^}]*)\}/g, "\n\n<h2>$1</h2>\n\n");
+  tekst = tekst.replace(/\\subsection\*?\{([^}]*)\}/g, "\n\n<h3>$1</h3>\n\n");
+  tekst = tekst.replace(/\\textbf\{([^}]*)\}/g, "<strong>$1</strong>");
+  tekst = tekst.replace(/\\rule\{[^}]*\}\{[^}]*\}/g, "\n\n<hr>\n\n");
+  tekst = tekst.replace(/\\(begin|end)\{table\}(\[[^\]]*\])?/g, "");
+  tekst = tekst.replace(/\\centering/g, "");
+  tekst = tekst.replace(/\\begin\{tabular\}\{[^}]*\}([\s\S]*?)\\end\{tabular\}/g, function (hele, indhold) {
+    return "\n\n" + lavTabel(indhold) + "\n\n";
+  });
 
-        tekst = oversaetMiljoer(tekst);
-    // En tom linje giver et nyt afsnit
-    const html = tekst.split(/\n\s*\n/)
-      .map(function (del) { return del.trim(); })
-      .filter(function (del) { return del !== ""; })
-      .map(function (del) {
-                if (/^(<h|<table|<ul|<ol|<blockquote|¤)/.test(del)) return del;
-        return "<p>" + del + "</p>";
-      })
-      .join("");
+  // Vis billeder, hvis de findes, ellers vis en fejlmeddelelse
+  tekst = tekst.replace(/\\includegraphics(\[[^\]]*\])?\{([^}]*)\}/g, function (hele, valg, filnavn) {
+    const navn = filnavn.normalize();
+    const fundet = (valg || "").match(/alt=\{([^}]*)\}/);
+    const beskrivelse = fundet ? fundet[1].replace(/"/g, "&quot;") : "Billede uden beskrivelse: " + navn;
+    if (!filer[navn]) return "[Mangler billedet " + navn + ". " + beskrivelse + "]";
+    return '<img src="' + filer[navn] + '" alt="' + beskrivelse + '" style="max-width: 100%">';
+  });
 
-    // Sæt formlerne ind igen
-        return html
-      .replace(/@@(\d+)@@/g, function (hele, nummer) { return formler[nummer]; })
-      .replace(/¤¤(\d+)¤¤/g, function (hele, nummer) { return ordret[nummer]; });
-  }
+  tekst = oversaetMiljoer(tekst);
+  // En tom linje giver et nyt afsnit
+  const html = tekst.split(/\n\s*\n/)
+    .map(function (del) { return del.trim(); })
+    .filter(function (del) { return del !== ""; })
+    .map(function (del) {
+      if (/^(<h|<table|<ul|<ol|<blockquote|¤)/.test(del)) return del;
+      return "<p>" + del + "</p>";
+    })
+    .join("");
 
-    function felt(tekst, navn) {
+  // Sæt formlerne ind igen
+  return html
+    .replace(/@@(\d+)@@/g, function (hele, nummer) { return formler[nummer]; })
+    .replace(/¤¤(\d+)¤¤/g, function (hele, nummer) { return ordret[nummer]; });
+}
+
+function felt(tekst, navn) {
   const fundet = tekst.match(new RegExp("\\\\" + navn + "\\{([^}]*)\\}"));
   return fundet ? fundet[1].trim() : null;
 }
