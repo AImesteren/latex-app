@@ -221,7 +221,8 @@ document.getElementById("gem").addEventListener("click", function () {
 
   const link = document.createElement("a");
   link.href = URL.createObjectURL(new Blob([side], { type: "text/html" }));
-  link.download = "resultat.html";
+    const filnavn = blok.titel.replace(/[^\p{L}\p{N} _-]+/gu, " ").replace(/\s+/g, " ").trim();
+  link.download = (filnavn || "resultat") + ".html";
   link.click();
 });
 
