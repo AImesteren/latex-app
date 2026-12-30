@@ -110,7 +110,9 @@ function oversaet(tekst) {
 
   // Gør tegnene sikre at vise på en webside
   tekst = tekst.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
-
+    tekst = tekst.replace(/\\&amp;/g, "&#38;").replace(/\\([%$#_{}])/g, function (hele, tegn) {
+      return "&#" + tegn.charCodeAt(0) + ";";
+    });
   // Fjern kommandoer, der ikke skal vises
   tekst = tekst.replace(/\\(title|author|date)\{[^}]*\}/g, "");
   tekst = tekst.replace(/\\(maketitle|noindent|bigskip)/g, "");
@@ -118,7 +120,13 @@ function oversaet(tekst) {
   // Oversæt overskrifter, fed skrift og skillelinjer
   tekst = tekst.replace(/\\section\*?\{([^}]*)\}/g, "\n\n<h2>$1</h2>\n\n");
   tekst = tekst.replace(/\\subsection\*?\{([^}]*)\}/g, "\n\n<h3>$1</h3>\n\n");
-  tekst = tekst.replace(/\\textbf\{([^}]*)\}/g, "<strong>$1</strong>");
+      const format = /\\(textbf|textit|emph|underline)\{([^{}]*)\}/;
+    const tags = { textbf: "strong", textit: "em", emph: "em", underline: "u" };
+    while (format.test(tekst)) {
+      tekst = tekst.replace(format, function (hele, navn, indhold) {
+        return "<" + tags[navn] + ">" + indhold + "</" + tags[navn] + ">";
+      });
+    }
   tekst = tekst.replace(/\\rule\{[^}]*\}\{[^}]*\}/g, "\n\n<hr>\n\n");
   tekst = tekst.replace(/\\(begin|end)\{table\}(\[[^\]]*\])?/g, "");
   tekst = tekst.replace(/\\centering/g, "");
@@ -136,6 +144,9 @@ function oversaet(tekst) {
   });
 
   tekst = oversaetMiljoer(tekst);
+      tekst = tekst.replace(/\\\\(\[[^\]]*\])?|\\newline(?![a-zA-Z])/g, "<br>");
+    tekst = tekst.replace(/\\par(?![a-zA-Z])/g, "\n\n");
+    tekst = tekst.replace(/\\newpage(?![a-zA-Z])/g, "");
   // En tom linje giver et nyt afsnit
   const html = tekst.split(/\n\s*\n/)
     .map(function (del) { return del.trim(); })
