@@ -224,3 +224,23 @@ document.getElementById("gem").addEventListener("click", function () {
   link.download = "resultat.html";
   link.click();
 });
+
+// Gem en kladde, mens der skrives
+kilde.addEventListener("input", function () {
+  try {
+    localStorage.setItem("kladde", kilde.value);
+  } catch (fejl) {
+    document.getElementById("status").textContent = "Kladden kunne ikke gemmes.";
+  }
+});
+
+// Hent kladden, når siden åbnes
+try {
+  const kladde = localStorage.getItem("kladde");
+  if (kladde) {
+    kilde.value = kladde;
+    document.getElementById("status").textContent = "Din kladde er hentet.";
+  }
+} catch (fejl) {
+  document.getElementById("status").textContent = "Kladden kunne ikke hentes.";
+}
