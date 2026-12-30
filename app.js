@@ -45,7 +45,39 @@
     });
     return html + "</table>";
   }
+
+  function oversaetMiljoer(tekst) {
+  // Lister, de inderste først
+  const liste = /\\begin\{(itemize|enumerate|description)\}(\[[^\]]*\])?((?:(?!\\begin\{(?:itemize|enumerate|description)\})[\s\S])*?)\\end\{\1\}/;
+  while (liste.test(tekst)) {
+    tekst = tekst.replace(liste, function (hele, type, valg, indhold) {
+      const tag = type === "enumerate" ? "ol" : "ul";
+      const punkter = indhold.split(/\\item(?![a-zA-Z])/).slice(1).map(function (punkt) {
+        punkt = punkt.trim().replace(/^\[([^\]]*)\]/, "<strong>$1:</strong>");
+        return "<li>" + punkt.replace(/\n\s*\n/g, " ") + "</li>";
+      });
+      return "\n\n<" + tag + ">" + punkter.join("") + "</" + tag + ">\n\n";
+    });
+  }
+
+  tekst = tekst.replace(/\\begin\{quote\}([\s\S]*?)\\end\{quote\}/g, function (hele, indhold) {
+    return "\n\n<blockquote>" + indhold.trim().replace(/\n\s*\n/g, "<br><br>") + "</blockquote>\n\n";
+  });
+  tekst = tekst.replace(/\\(begin|end)\{(center|figure)\}(\[[^\]]*\])?/g, "\n\n");
+  tekst = tekst.replace(/\\caption\{([^}]*)\}/g, "\n\nFigurtekst: $1\n\n");
+
+  // Alt, der er tilbage, kender appen ikke
+  tekst = tekst.replace(/\\begin\{([^}]*)\}/g, "\n\n[Miljøet $1 understøttes ikke. Start.]\n\n");
+  tekst = tekst.replace(/\\end\{([^}]*)\}/g, "\n\n[Slut på $1.]\n\n");
+  return tekst;
+}
+
     function oversaet(tekst) {
+          const ordret = [];
+    tekst = tekst.replace(/\\begin\{verbatim\}([\s\S]*?)\\end\{verbatim\}/g, function (hele, indhold) {
+      ordret.push("<pre>" + sikker(indhold) + "</pre>");
+      return "\n\n¤¤" + (ordret.length - 1) + "¤¤\n\n";
+    });
     // Fjern kommentarer
     tekst = tekst.replace(/\\input\{([^}]*)\}/g, function (hele, filnavn) {
       const navn = filnavn.normalize();
@@ -58,6 +90,12 @@
     if (start !== -1) tekst = tekst.slice(start + "\\begin{document}".length);
     const slut = tekst.indexOf("\\end{document}");
     if (slut !== -1) tekst = tekst.slice(0, slut);
+
+        tekst = tekst.replace(/\\begin\{(align|gather|multline|equation)\*?\}([\s\S]*?)\\end\{\1\*?\}/g, function (hele, miljoe, indhold) {
+      if (miljoe === "align") indhold = "\\begin{aligned}" + indhold + "\\end{aligned}";
+      if (miljoe === "gather" || miljoe === "multline") indhold = "\\begin{gathered}" + indhold + "\\end{gathered}";
+      return "$$" + indhold + "$$";
+    });
 
     // Tag formlerne ud, oversæt dem, og sæt et mærke i stedet
     const formler = [];
@@ -97,18 +135,21 @@
       return '<img src="' + filer[navn] + '" alt="' + beskrivelse + '" style="max-width: 100%">';
     });
 
+        tekst = oversaetMiljoer(tekst);
     // En tom linje giver et nyt afsnit
     const html = tekst.split(/\n\s*\n/)
       .map(function (del) { return del.trim(); })
       .filter(function (del) { return del !== ""; })
       .map(function (del) {
-        if (del.startsWith("<h") || del.startsWith("<table")) return del;
+                if (/^(<h|<table|<ul|<ol|<blockquote|¤)/.test(del)) return del;
         return "<p>" + del + "</p>";
       })
       .join("");
 
     // Sæt formlerne ind igen
-    return html.replace(/@@(\d+)@@/g, function (hele, nummer) { return formler[nummer]; });
+        return html
+      .replace(/@@(\d+)@@/g, function (hele, nummer) { return formler[nummer]; })
+      .replace(/¤¤(\d+)¤¤/g, function (hele, nummer) { return ordret[nummer]; });
   }
 
     function felt(tekst, navn) {
